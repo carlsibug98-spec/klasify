@@ -162,6 +162,9 @@ Without the define, the Sentry SDK is never initialized, nothing is queued or se
 - Personal Play accounts must run a closed test with **12 testers opted in continuously for 14 days** before production access is granted. Plan the semester calendar around it.
 
 ## Project structure
+
+For an exhaustive file-by-file index of `lib/`, `php-backend/`, `test/` and
+`docs/`, plus the backend route table, see `docs/CODEBASE_INDEX.md`.
 ```text
 lib/
   main.dart
