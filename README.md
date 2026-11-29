@@ -182,6 +182,7 @@ lib/
                                          # local_account_scope adapters
     sync/                                # first slice; reference implementation
       domain/                            # pure Dart entities + ports
+                                         # (sync_record_kind.dart drives conflict notice)
       application/                       # push / pull / sync-now use cases
       data/                              # HTTP, SQLite, auth/scope adapters
       presentation/                      # cadence + observable sync state
@@ -230,9 +231,17 @@ lib/
       admin_screen.dart                # office availability + user role management
   services/
     app_info.dart
+    app_logger.dart                    # level + scope structured diagnostics
     auth_service.dart                  # auth slice facade: sign-in, roles, admin API, KLASIFY_API_URL
     sync_service.dart                  # sync composition root + compatibility facade
+    auto_backup_service.dart           # atomic JSON backup per scope + semester pruning
+    background_sync.dart               # WorkManager periodic sync + callback bootstrap
+    notification_tap_service.dart      # routes a reminder tap to Today
+    crash_reporting.dart               # opt-in Sentry wrapper
+    local_scope_service.dart           # active per-account database file
+    theme_mode_service.dart            # light/dark/system preference
     coach_tour_store.dart
+    first_class_coach_store.dart
     onboarding_store.dart
     reminder_service.dart
     swipe_hint_store.dart

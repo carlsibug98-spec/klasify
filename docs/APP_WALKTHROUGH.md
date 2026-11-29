@@ -179,11 +179,14 @@ decision to defend.
    - Fires a silent `refreshSession()` so a role/department change made on
      another device lands without signing out. Offline failures are swallowed;
      only a rejected token clears the session.
-4. `SyncService.instance.ensureStarted()` — merely touching the singleton wires
-   its auth listener. The constructor calls `_onAuthChanged()`, which starts the
-   5-minute timer **only if a session exists**.
-5. `AutoBackupService.instance.attach()` — subscribes to database changes and
-   schedules a quiet backup after the first change (and on launch).
+4. `SyncService.instance.ensureStarted()` — wires the auth listener; a session
+   starts the foreground 5-minute timer.
+   `BackgroundSync.register()` also registers an Android WorkManager job
+   (15-minute periodic, connected network) that survives process death; its
+   callback restores session and scope before calling the sync facade.
+5. `AutoBackupService.instance.attach()` — subscribes to database changes,
+   prunes dated backups older than one semester, and schedules a quiet backup
+   after the first change (and on launch).
 6. `OnboardingStore.isCompleted()` — chooses the initial route.
 7. `ThemeModeService.instance.load()` — restores light/dark/system.
 8. `runApp(ScheduleApp(showOnboarding: ...))`.
@@ -208,10 +211,13 @@ Android launch
   │     └─ failure: log, syncBlocked = true, keep the app usable
   ├─ SyncService.ensureStarted
   │     └─ auth listener: signed in? start 5-min timer + syncNow()
-  ├─ AutoBackupService.attach (async)
-  ├─ OnboardingStore.isCompleted
-  ├─ ThemeModeService.load (async)
-  └─ runApp
+   ├─ BackgroundSync.register
+   →     └─ WorkManager periodic job (15 min, connected network)
+   ├─ AutoBackupService.attach (async, prunes backups older than 120 days)
+   ├─ OnboardingStore.isCompleted
+   ├─ ThemeModeService.load (async)
+   ├─ runApp (navigator key wired for notification taps)
+   └─ consumeLaunchPayload → tap opens Today
         └─ MaterialApp
               └─ initial route: /onboarding or /
                     └─ MainNavigationScreen (Today | Week | Profile)
@@ -560,10 +566,10 @@ files; test fixtures and generated assets are grouped at the end.
 |---|---|
 | `auth_service.dart` | `ChangeNotifier` facade: sign-in/out state, role getters, silent refresh orchestration, profile/password, admin forwarders, base URL. Delegates to `features/auth/` |
 | `widget_data_actions.dart` | Database callbacks injected into the class delete/undo, Mark class, and event sheets so the widgets stay out of the data layer |
-| `sync_service.dart` | Push → pull orchestration, per-scope cursors and device id, scope-generation guards, 5-minute timer, backoff, auth gating |
+| `sync_service.dart` | Push → pull orchestration, per-scope cursors and device id, scope-generation guards, 5-minute foreground timer, backoff, LWW conflict count, pending-change count, auth gating |
 | `local_scope_service.dart` | Owns the active scope file: switch on sign-in, adoption by rename with crash recovery, detach on account deletion, legacy prefs migration |
-| `reminder_service.dart` | Local notification channel, permissions, weekly class reminders, event alarms, pruning |
-| `auto_backup_service.dart` | Debounced atomic JSON backup per scope, rolling copies, status |
+| `reminder_service.dart` | Local notification channel, permissions, weekly class reminders, event alarms, pending-alarm preservation, tap callback registration, pruning |
+| `auto_backup_service.dart` | Debounced atomic JSON backup per scope, rolling copies, 120-day pruning, status |
 | `crash_reporting.dart` | Opt-in Sentry wrapper; no DSN = no SDK |
 | `onboarding_store.dart` | "Has the user seen onboarding?" flag |
 | `theme_mode_service.dart` | Light/dark/system preference, persisted |
@@ -571,6 +577,9 @@ files; test fixtures and generated assets are grouped at the end.
 | `first_class_coach_store.dart` | "Has the empty-schedule coach been dismissed?" flag |
 | `swipe_hint_store.dart` | "Has the swipe hint been dismissed?" flag |
 | `app_info.dart` | App version/build label and release copy |
+| `app_logger.dart` | Level + scope structured diagnostics with a test sink |
+| `background_sync.dart` | WorkManager periodic sync, callback bootstrap, platform guard |
+| `notification_tap_service.dart` | Routes a reminder tap (including killed-app launch) to Today |
 
 **Auth implementation (`lib/features/auth/`)**
 
@@ -1375,13 +1384,13 @@ late response cannot write another account's server ids or cursors.
 ### 10.6 Auth gating
 
 - No session → `push()` and `pull()` return false immediately.
-- No timer runs while signed out.
+- No foreground timer runs while signed out; the WorkManager job stays registered but its callback syncs nothing without a session.
 - Restoring a session at cold start starts the timer.
 - Logging out stops the timer and cancels retries.
 
 ### 10.7 Failure and retry
 
-- While signed in, the background timer runs every 5 minutes.
+- While signed in, the foreground timer runs every 5 minutes and a WorkManager job requests sync every 15 minutes even after Android kills the process.
 - A failed cycle schedules a retry at 30 s, 60 s, 120 s, 240 s, capped at 300 s.
   The attempt counter resets on a successful cycle.
 - A retry only fires if the user is still signed in and no other sync is running.

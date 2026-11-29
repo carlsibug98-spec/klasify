@@ -1,7 +1,7 @@
 # Mobile hardening design
 
 Date: 2026-11-28
-Status: approved for implementation
+Status: implemented
 
 ## Context
 

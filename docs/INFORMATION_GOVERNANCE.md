@@ -37,6 +37,14 @@ re-pushed. `PullSync` now counts those discarded server rows and
 `SyncConflictNotice` shows a one-time, dismissible notice. LWW behaviour is
 unchanged; only the user-visible part is new.
 
+## Background sync and pending changes
+
+A WorkManager periodic job (15 minutes, connected network) keeps sync alive
+after Android kills the process. It restores the session and account scope
+before calling the same sync facade the foreground timer uses. The Settings
+"Sync now" row shows the number of local rows waiting when it is non-zero.
+A reminder tap routes to Today, including taps that launched a killed app.
+
 ## Validation contract
 
 Enforced before a row reaches SQLite; the database triggers repeat the same

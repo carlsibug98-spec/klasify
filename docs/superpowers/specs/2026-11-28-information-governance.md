@@ -1,7 +1,7 @@
 # Information governance specification
 
 Date: 2026-11-28
-Status: approved for implementation (product decisions recorded below)
+Status: implemented (product decisions recorded below)
 
 ## Context
 
