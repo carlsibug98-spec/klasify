@@ -1,0 +1,113 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "Klasify - Feature Flows Tour",
+  "description": "Follows a student through the screens and flows the architecture tour leaves out: Today, Week, class and event editors, import, backup, reminders, profile, auth, and the backend route table.",
+  "ref": "main",
+  "steps": [
+    {
+      "directory": "lib/screens",
+      "title": "Screen Layer",
+      "description": "Situation: every user-visible flow starts in this folder. Mechanism: screens talk to services and DatabaseHelper, never to HTTP or raw SQL; routes are registered centrally in lib/routes/app_router.dart. Implication: you can trace any tap from a screen to a service without crossing into the data layer. Gotcha: Widgets under lib/widgets/ carry much of the real UI logic, so a screen file alone does not tell the whole story."
+    },
+    {
+      "file": "lib/screens/home_screen.dart",
+      "line": 37,
+      "title": "Today Screen",
+      "description": "Situation: the landing screen shows the current day and upcoming items. Mechanism: HomeScreen listens to DatabaseHelper and AuthService, renders the hero, class stacks, events and office strip, and exposes _retry at line 257 for failed loads. Implication: it works fully offline because every read comes from SQLite. Gotcha: the hero and stacks are layout states, not separate data models - a minute timer re-renders time-sensitive states."
+    },
+    {
+      "file": "lib/screens/schedule_screen.dart",
+      "line": 23,
+      "title": "Week Screen",
+      "description": "Situation: the second tab shows the seven-day agenda. Mechanism: ScheduleScreen reads the same database and derives strip dates with calendar arithmetic rather than adding fixed day offsets. Implication: daylight-saving transitions do not shift a weekday's date. Gotcha: this is a regression that was fixed - test/weekly_schedule_view_test.dart pins the seven-tile calendar-week behavior."
+    },
+    {
+      "file": "lib/screens/edit_class_screen.dart",
+      "line": 15,
+      "title": "Class Editor",
+      "description": "Situation: classes are added on one screen from every door. Mechanism: EditClassScreen validates subject, room, professor, weekday and time ranges, then writes locally and asks ReminderService to resync. Implication: onboarding, quick actions, swipe planes and import all route here, so one editor owns the rules. Gotcha: overlap validation happens in Dart before SQLite, and the database triggers repeat the checks."
+    },
+    {
+      "file": "lib/widgets/event_sheet.dart",
+      "line": 121,
+      "title": "Event Sheet and Gate Feedback",
+      "description": "Situation: one-off events carry their own reminder switch. Mechanism: the sheet reads the effective event gate and shows the warning at line 681 while 'Remind me' is on but the master gate would silence it. Implication: a saved per-event reminder never looks effective when it cannot fire. Gotcha: the gate is effective - class reminders must also be on - so the warning covers both toggles with one message."
+    },
+    {
+      "file": "lib/features/schedule_import/import_schedule_screen.dart",
+      "line": 37,
+      "title": "Import Screen",
+      "description": "Situation: a photographed or PDF timetable becomes reviewable drafts. Mechanism: ImportScheduleScreen caches the route payload, runs ScheduleOcrService, calls ParseChain, and hands accepted drafts to the class editor. Implication: the student reviews flagged rows before anything is saved. Gotcha: review analysis flags unknown rooms, OCR uncertainty and conflicts with saved classes instead of silently accepting them."
+    },
+    {
+      "file": "lib/services/auto_backup_service.dart",
+      "line": 212,
+      "title": "Backup Lifecycle",
+      "description": "Situation: every schedule change is followed by a quiet local backup. Mechanism: backupNow writes an atomic main file plus a dated copy for the active scope, rotates to six copies, and attach() prunes dated files older than 120 days. Implication: one semester of recovery points survives without unbounded disk use. Gotcha: the always-current file and manual exports are never pruned, and a scope switch during a read aborts the write."
+    },
+    {
+      "file": "lib/screens/backup_screen.dart",
+      "line": 16,
+      "title": "Restore Screen",
+      "description": "Situation: the user can export, restore from file, or restore from the automatic copy. Mechanism: every restore path decodes through ScheduleBackupCodec, which validates size, format marker and version before replacing the schedule. Implication: a corrupt or wrong-shaped file cannot destroy the database. Gotcha: older backups without an events field decode to an empty event list, so restores stay backward compatible."
+    },
+    {
+      "file": "lib/screens/reminders_screen.dart",
+      "line": 411,
+      "title": "Reminder Truth",
+      "description": "Situation: reminders can be on in preferences but blocked by Android. Mechanism: reminderWarning orders the checks - disabled, then notification permission, then exact alarms - and the screen re-checks the permission on load and resume. Implication: the UI never claims an alarm will appear when the system will suppress it. Gotcha: the warning is text-only because this app has no settings-opener or runtime permission helper beyond enable()."
+    },
+    {
+      "file": "lib/services/notification_tap_service.dart",
+      "line": 11,
+      "title": "Notification Tap Routing",
+      "description": "Situation: a reminder tap needs to reach a visible screen. Mechanism: handleNotificationTap routes any class: or event: payload to Today using AppRouter.navigatorKey; killed-app taps are consumed at startup through getNotificationAppLaunchDetails. Implication: the payload identifies the source row but the destination is deliberately simple. Gotcha: the default openRoute reads the navigator key, which only has state after the first frame."
+    },
+    {
+      "file": "lib/services/theme_mode_service.dart",
+      "line": 27,
+      "title": "Effective Theme",
+      "description": "Situation: the stored preference has three states but the switch has two. Mechanism: isDarkFor resolves system against the phone brightness, while setMode pins an explicit light or dark choice. Implication: a system-dark phone shows the switch ON and a footer link back to system mode. Gotcha: the theme is loaded in main() before runApp, which removes the startup light-to-dark flip."
+    },
+    {
+      "file": "lib/screens/profile/profile_screen.dart",
+      "line": 15,
+      "title": "Profile Hub",
+      "description": "Situation: Profile is the signed-out-safe hub for schedule tools and account state. Mechanism: it reads AuthService to decide which rows to show, then links to import, backup, coach tour, settings and auth screens. Implication: a signed-out user still has every local feature. Gotcha: it also surfaces the honest 'Sync failed - tap Sync now' guidance, which is retry UI even though the pending queue lives in Settings."
+    },
+    {
+      "file": "lib/screens/profile/admin_screen.dart",
+      "line": 26,
+      "title": "Admin Screen",
+      "description": "Situation: admins manage office availability and user roles in-app. Mechanism: AdminScreen calls the AuthService admin forwarders, which reach the PHP /admin routes; super admins get users and offices, department admins get scoped offices. Implication: role scoping is enforced server-side, not hidden in this widget. Gotcha: each successful mutation is written to admin_audit_log by the backend."
+    },
+    {
+      "file": "lib/screens/auth/login_screen.dart",
+      "line": 12,
+      "title": "Sign-in Screen",
+      "description": "Situation: sign-in is optional and only talks to the self-hosted backend. Mechanism: LoginScreen calls AuthService.signIn, which runs the SignIn use case against AuthApi and then switches the local account scope. Implication: the same phone can hold multiple separate schedule files. Gotcha: a failed scope switch must not leak the previous account's file - scope preload and generation guards exist for that case."
+    },
+    {
+      "file": "lib/features/auth/application/sign_in.dart",
+      "line": 19,
+      "title": "Sign-in Use Case",
+      "description": "Situation: the auth slice keeps HTTP out of its rules. Mechanism: SignIn consumes AuthGateway, SessionStorage and AccountScope ports, verifies the response, saves the session and adopts the account's local file. Implication: tests use plain fakes with no plugin setup. Gotcha: this is constructor injection inside the slice; AuthService is only the facade the screen calls."
+    },
+    {
+      "file": "php-backend/index.php",
+      "line": 38,
+      "title": "Backend Route Table",
+      "description": "Situation: the PHP server is a thin, explicit router. Mechanism: a list of method, regex and handler triples dispatches each request, and errors become a JSON error envelope. Implication: there is no framework magic - adding an endpoint means adding one row here. Gotcha: admin routes are grouped later in the same table and rely on admin_caller() for authorization."
+    },
+    {
+      "file": "php-backend/tests/run.php",
+      "line": 21,
+      "title": "Backend Parity Harness",
+      "description": "Situation: the server has a zero-Composer test harness. Mechanism: it rebuilds the documented schema into a disposable database and requires each *_test.php file in sequence. Implication: schema and handlers are verified together, including migrations and admin audit. Gotcha: it needs a running local MySQL/MariaDB, so it is not part of flutter test."
+    },
+    {
+      "title": "Next Steps",
+      "description": "You now have both halves: the architecture tour for boot, slices and sync internals, and this one for the screens and flows. Read test/features/sync/pull_sync_test.dart and test/class_status_db_test.dart as executable invariants, and docs/APP_WALKTHROUGH.md Parts 8, 9 and 10 for the long-form defense of these paths."
+    }
+  ]
+}
