@@ -166,7 +166,7 @@ Without the define, the Sentry SDK is never initialized, nothing is queued or se
 lib/
   main.dart
   data/
-    app_database.dart                 # connection owner, schema v9, migrations
+    app_database.dart                 # connection owner, schema v13, migrations
     database_helper.dart              # change-notifying facade (public DB API)
     db_timestamps.dart                # UTC timestamp helper for sync
     repositories/                     # all SQL, one file per aggregate

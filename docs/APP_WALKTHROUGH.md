@@ -1469,7 +1469,7 @@ late response cannot write another account's server ids or cursors.
 ### 12.3 Likely questions and answers
 
 **Q: Where is the data stored?**
-A: In SQLite on the phone, file `class_schedule.db`, schema v9. Tables:
+A: In SQLite on the phone, file `class_schedule.db`, schema v13. Tables:
 `classes`, `class_status`, `events`, `office_statuses`. Preferences and sync
 cursors are in SharedPreferences; the session token is in Android Keystore-backed
 secure storage.
