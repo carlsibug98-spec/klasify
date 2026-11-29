@@ -1,0 +1,78 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "Klasify - API and Database Integration Tour",
+  "description": "Shows exactly how the Flutter app reaches the PHP API, how the PHP API reaches MySQL, and how account-scoped SQLite on the phone relates to the server schema.",
+  "ref": "main",
+  "steps": [
+    {
+      "file": "lib/services/sync_service.dart",
+      "line": 22,
+      "title": "Where Adapters Are Wired",
+      "description": "Situation: this is the composition root for sync. Mechanism: it constructs AuthSyncSession, SqliteSyncStore and HttpSyncGateway, then injects them into the push, pull and controller use cases. Implication: every network and local-database boundary is visible in one constructor block. Gotcha: HttpSyncGateway receives a baseUrl callback, not a string, so a test or an override can redirect it without rebuilding the facade."
+    },
+    {
+      "file": "lib/features/sync/data/http_sync_gateway.dart",
+      "line": 14,
+      "title": "Flutter to PHP Over HTTP",
+      "description": "Situation: this adapter is the only place the sync slice speaks HTTP. Mechanism: push POSTs to ${baseUrl()}/sync/push and pull GETs /sync/pull with the device id and cursor, decoding responses into domain records. Implication: application code never imports http or knows a URL. Gotcha: a non-2xx response becomes SyncGatewayException with an optional status code, which sync_failure_message turns into the stable user-facing message."
+    },
+    {
+      "file": "lib/features/auth/data/auth_api.dart",
+      "line": 31,
+      "title": "Auth HTTP Client and Base URL",
+      "description": "Situation: auth endpoints use a separate adapter from sync. Mechanism: AuthApi implements AuthGateway, builds URIs from baseUrl, handles one-shot token refresh and retry, and emits AuthApiException with a semantic code. Implication: screens call AuthService, which calls use cases, which call this adapter. Gotcha: release builds refuse a non-HTTPS configured URL - the default plain-HTTP address is for local development only."
+    },
+    {
+      "file": "lib/features/sync/data/auth_sync_session.dart",
+      "line": 23,
+      "title": "Token and Scope Generation",
+      "description": "Situation: a sync response must never write into a different account's file. Mechanism: freshToken supplies a refreshed JWT, pinScope aligns the local database file with the signed-in user, and scopeGeneration changes when the active file changes. Implication: AuthService, LocalScopeService and sync are connected through this one port. Gotcha: writeIfCurrent checks the generation around every post-response write, so a late response is discarded rather than applied."
+    },
+    {
+      "file": "lib/features/auth/data/session_store.dart",
+      "line": 13,
+      "title": "Session Storage",
+      "description": "Situation: credentials must survive a cold start without living in plain preferences. Mechanism: SessionStore uses FlutterSecureStorage (Android Keystore / iOS Keychain) for token, user JSON and expiry, keeping the token in memory for authorized calls. Implication: restoreSession can silently re-authenticate and start sync before the first frame. Gotcha: a corrupt user payload is cleared; a missing token leaves the app usable but signed out."
+    },
+    {
+      "file": "lib/data/app_database.dart",
+      "line": 55,
+      "title": "Phone-Side SQLite Connection",
+      "description": "Situation: the app owns one SQLite file per account scope. Mechanism: the database getter opens or returns the cached handle for the active file, preloadScope can open a new file before switching, and migrations run forward to version 13. Implication: the local schedule is the source of truth and works offline. Gotcha: the *_local_map tables inside each file carry server ids, so the server's BIGINT keys are reconciled locally without adding user_id to every local table."
+    },
+    {
+      "file": "docs/mysql_schema.sql",
+      "line": 42,
+      "title": "Server Schema",
+      "description": "Situation: the optional backend keeps shared records in MySQL/MariaDB. Mechanism: users, departments, classes, events, class_statuses and office_statuses are owned by a user or department, while sync_devices, cursors and *_local_map tables track per-phone state. Implication: the server is a sync and admin authority, not a replacement for the local database. Gotcha: soft deletion plus updated_at on every syncable row is what makes tombstones and last-write-wins possible."
+    },
+    {
+      "file": "php-backend/config.php",
+      "line": 10,
+      "title": "Backend Database Configuration",
+      "description": "Situation: the PHP backend has no framework config file. Mechanism: a plain config array reads KLASIFY_DB_HOST, PORT, NAME, USER and PASS from the environment with local defaults. Implication: deployment is an environment concern, not a code change. Gotcha: the test harness overrides the database name to klasify_test and rebuilds it from the documented schema."
+    },
+    {
+      "file": "php-backend/src/common.php",
+      "line": 32,
+      "title": "PDO Connection and Query Helpers",
+      "description": "Situation: every backend handler shares one database boundary. Mechanism: db() lazily creates a PDO connection, while query, fetch_one and fetch_all run prepared statements with exception-based errors. Implication: handler code stays short and SQL injection is avoided by parameter binding. Gotcha: app_log in the same file is diagnostics; admin accountability lives in admin_audit_log instead."
+    },
+    {
+      "file": "php-backend/index.php",
+      "line": 69,
+      "title": "Request Dispatch",
+      "description": "Situation: a request arrives at the PHP entry point. Mechanism: the router loops over method/regex/handler triples, calls the matching handler, and converts ApiError into a JSON error envelope. Implication: adding an endpoint means one route row plus a handler in src/. Gotcha: admin routes rely on admin_caller inside the handler, not on the router itself."
+    },
+    {
+      "file": "docs/sync_api_contract.md",
+      "line": 169,
+      "title": "Contract Between the Two Sides",
+      "description": "Situation: the Flutter gateway and the PHP handlers must agree on payloads. Mechanism: this document pins the push and pull request/response shapes, local-id mapping, cursors and last-write-wins with server-authoritative timestamps. Implication: when a sync field changes, both sides and this contract move together. Gotcha: server wins ties - a local edit survives only when its updated_at is strictly newer."
+    },
+    {
+      "title": "Next Steps",
+      "description": "You can now follow a request from a use case through HttpSyncGateway, index.php, a src handler and PDO into MySQL, then back through the local map into the account-scoped SQLite file. For the full endpoint list and every source file, see docs/CODEBASE_INDEX.md."
+    }
+  ]
+}

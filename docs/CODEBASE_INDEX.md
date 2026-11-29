@@ -1,6 +1,6 @@
 # Klasify - Exhaustive Codebase Index
 
-Generated from the current `main` tree. This is a file-and-route reference, not a narrative: for the guided path, use `.tours/architect-klasify-whole-app.tour` and `.tours/new-joiner-klasify-feature-flows.tour`; for the long-form story, use `docs/APP_WALKTHROUGH.md`.
+Generated from the current `main` tree. This is a file-and-route reference, not a narrative: for guided paths, use the three `.tours/*.tour` files (architecture, feature flows, API/database integration); for the long-form story, use `docs/APP_WALKTHROUGH.md`.
 
 ## Counts
 
