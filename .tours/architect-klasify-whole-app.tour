@@ -1,0 +1,113 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "Klasify - Whole App Architecture Tour",
+  "description": "An architect-level walkthrough of the Flutter app and its optional PHP backend: boot, data, auth, sync, reminders, import, and server boundaries.",
+  "ref": "main",
+  "steps": [
+    {
+      "directory": "lib",
+      "title": "Source Root",
+      "description": "All Flutter runtime code starts here. The app is a modular monolith: global folders (data, screens, services, widgets) coexist with Clean Architecture slices under features/. Read this tour as a path from startup to data to sync to the server, not as a file inventory."
+    },
+    {
+      "file": "lib/main.dart",
+      "line": 19,
+      "title": "Boot Sequence",
+      "description": "Situation: main() assembles the app before the first pixel. Mechanism: it restores the secure session, pins the account-scoped SQLite file, touches SyncService to start the foreground timer, registers WorkManager, prunes old backups, then awaits the theme before runApp. Implication: theme is loaded before runApp so a dark-mode user never sees a light flash. Gotcha: ScheduleApp at line 70 also installs AppRouter.navigatorKey, which is what makes a notification tap able to route to Today."
+    },
+    {
+      "file": "lib/data/app_database.dart",
+      "line": 142,
+      "title": "Schema v13 and Scope Files",
+      "description": "Situation: this is the connection owner and migration engine, not a facade. Mechanism: one SQLite handle is cached per file name; the active scope's file holds classes, events, class_status, and sync_state, and migrations run forward-only. Implication: switching accounts switches files, so schedules never cross accounts. Gotcha: the current version is 13; older docs saying v9 were corrected. No schema downgrade exists - recovery is a validated JSON restore."
+    },
+    {
+      "file": "lib/data/database_helper.dart",
+      "line": 21,
+      "title": "Database Facade",
+      "description": "Situation: screens and services call this ChangeNotifier, not repositories directly. Mechanism: it delegates SQL to one repository per aggregate and preserves the existing notifyListeners() semantics. Implication: a write from any door (import, editor, status mark) wakes every listening screen. Gotcha: getClassStatuses returns a Map keyed by class id - local code groups related rows in Dart rather than using SQL JOINs."
+    },
+    {
+      "file": "lib/services/auth_service.dart",
+      "line": 29,
+      "title": "Auth Slice Facade",
+      "description": "Situation: this singleton is the presentation-facing facade for the auth Clean Architecture slice. Mechanism: its constructor wires AuthApi, AdminApi, SessionStore and the use cases (SignIn, RefreshSession, UpdateProfile, ChangePassword, DeleteAccount) by constructor injection. Implication: production dependencies are explicit inside the slice; the singleton is only the UI entry point. Gotcha: the ports live in features/auth/domain/repositories/auth_ports.dart - domain imports only dart core, enforced by test/features/auth/auth_architecture_test.dart."
+    },
+    {
+      "file": "lib/features/sync/domain/entities/sync_result.dart",
+      "line": 7,
+      "title": "LWW Result Carries Conflicts",
+      "description": "Situation: every sync operation returns a SyncResult. Mechanism: success now carries a conflicts count alongside outcome and message; skips and failures carry zero. Implication: last-write-wins stays the policy, but the application layer can report rows the server sent that were older than a local edit. Gotcha: this is an additive field - existing call sites that only check isSuccess or isFailure keep working."
+    },
+    {
+      "file": "lib/features/sync/application/pull_sync.dart",
+      "line": 40,
+      "title": "Conflict Detection",
+      "description": "Situation: pull applies server rows into the pinned local scope. Mechanism: noteConflict asks the store for the stored updated_at and counts a conflict when the local edit is strictly newer than the incoming row; the repository still decides whether to keep local data. Implication: the user learns when a remote edit loses without changing conflict semantics. Gotcha: every write is still wrapped in writeIfCurrent(generation), so a response arriving after an account switch writes nothing."
+    },
+    {
+      "file": "lib/services/sync_service.dart",
+      "line": 20,
+      "title": "Sync Composition Root",
+      "description": "Situation: screens call this facade, not the use cases. Mechanism: it constructs AuthSyncSession, SqliteSyncStore, HttpSyncGateway, PushSync, PullSync, SyncNow and SyncController here, and exposes pendingChangeCount() from the store at line 61. Implication: swapping an adapter is local to this file; the foreground timer, WorkManager callback and Settings 'Sync now' all converge on the same facade. Gotcha: the singleton is deliberate - it is not how dependencies are obtained inside the slice."
+    },
+    {
+      "file": "lib/features/sync/presentation/sync_controller.dart",
+      "line": 112,
+      "title": "Foreground Timer and Retry",
+      "description": "Situation: sync needs a cadence while the app is alive. Mechanism: a 5-minute Timer.periodic plus an exponential retry timer (30, 60, 120, 240, capped at 300 seconds), both gated on a live session. Implication: the UI can show Syncing / On / Off from observable state. Gotcha: this timer dies with the process - it is not the background guarantee; WorkManager covers that case."
+    },
+    {
+      "file": "lib/services/background_sync.dart",
+      "line": 33,
+      "title": "WorkManager Registration",
+      "description": "Situation: a killed app must still sync eventually. Mechanism: registerPeriodicTask schedules a 15-minute connected-network job; callbackDispatcher restores session and scope before calling SyncService.syncNow(). Implication: background sync survives process death while the foreground timer remains for freshness. Gotcha: registration is Android-only and non-fatal; workmanager_android still applies the Kotlin Gradle Plugin, which a future Flutter version may reject."
+    },
+    {
+      "file": "lib/services/reminder_service.dart",
+      "line": 19,
+      "title": "Pending Event Alarms",
+      "description": "Situation: an inexact Android alarm can still be pending after its nominal time. Mechanism: eventAlarmKeepDecision keeps a pending alarm when its event is still enabled, and sync() at line 251 no longer cancels it just because the event is past. Implication: a delayed 5-minute reminder can still fire after a later sync. Gotcha: there is no reschedule into the past - the alarm is preserved, not duplicated."
+    },
+    {
+      "file": "lib/screens/profile/settings_privacy_screen.dart",
+      "line": 17,
+      "title": "Honest Sync UI",
+      "description": "Situation: Settings reports state the app can actually observe. Mechanism: syncNowSubtitle adds 'N changes waiting' when the queue is non-zero; the conflict notice at line 149 is dismissible, and the dark-mode row at line 331 offers a way back to system. Implication: no decorative On pill and no one-way theme choice. Gotcha: the queue read is skipped while signed out so widget tests never open SQLite just to render the screen."
+    },
+    {
+      "file": "lib/data/repositories/status_repository.dart",
+      "line": 145,
+      "title": "Tombstones for Dropped Rows",
+      "description": "Situation: editing a class status range drops rows the server already knows. Mechanism: _tombstonesForDropped builds a tombstone only for rows with a server_id, keeping id and server_id so push marks the server row deleted. Implication: a narrow edit cannot resurrect the original wide range on a fresh pull. Gotcha: rows that never reached the server are deleted outright - pushing a tombstone with no server id would insert a deleted row remotely."
+    },
+    {
+      "file": "lib/features/schedule_import/utils/parse_chain.dart",
+      "line": 21,
+      "title": "Import Parser Chain",
+      "description": "Situation: OCR text must become class rows without drift between review and scan paths. Mechanism: ParseChain owns the parser order and quality chooser; sectioned parsing runs after line preparation, while the conservative timetable parser deliberately does not get the reshaping step. Implication: both the review screen and the OCR service make the same parser decision. Gotcha: changing one parser's preparation changes only that path - the comment explains why the asymmetry is intentional."
+    },
+    {
+      "file": "lib/features/schedule_import/services/schedule_ocr_service.dart",
+      "line": 25,
+      "title": "OCR Cascade",
+      "description": "Situation: timetable images and PDFs are scanned on-device. Mechanism: the service tries upright, deskewed and rotated passes, scores candidates, then hands rows to the shared parse chain; PDFs have a page-window heuristic and a hard 24-page ceiling. Implication: import stays local and bounded on low-end phones. Gotcha: a rotated pass is only retried when the upright pass did not read clean text - adding headers sideways would change behaviour mid-benchmark."
+    },
+    {
+      "file": "php-backend/src/sync.php",
+      "line": 486,
+      "title": "Server Pull and Optional Joins",
+      "description": "Situation: the PHP backend is optional and self-hosted. Mechanism: sync_pull registers the device, advances cursors inside a transaction, and returns rows joined with optional per-device local maps at line 517. Implication: LEFT JOIN keeps a server row even when this phone has never seen it, so a fresh device can still pull. Gotcha: JOIN to classes is inner where ownership matters - a status whose class is not owned by the caller must be dropped."
+    },
+    {
+      "file": "php-backend/src/admin.php",
+      "line": 49,
+      "title": "Admin Boundary and Audit",
+      "description": "Situation: admin routes are a separate trust boundary. Mechanism: admin_caller at line 13 authenticates and checks roles; every successful mutation calls admin_audit, writing actor, action and target to an append-only table. Implication: office and role changes are accountable, not just logged as diagnostics in app.log. Gotcha: department admins are scoped to their own department; role and department changes require super_admin."
+    },
+    {
+      "title": "Next Steps",
+      "description": "You can now trace a tap from main.dart through the scoped database, the sync slice, reminders and the PHP backend. For the invariants behind each step, read test/features/sync/pull_sync_test.dart, test/class_status_db_test.dart and docs/INFORMATION_GOVERNANCE.md; for the longer narrative, docs/APP_WALKTHROUGH.md Parts 3, 6, 8, 9 and 10."
+    }
+  ]
+}
