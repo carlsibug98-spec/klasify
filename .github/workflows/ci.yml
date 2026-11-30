@@ -80,17 +80,34 @@ jobs:
       - name: Test
         run: flutter test --reporter expanded
 
-      - name: Build APK
-        # Profile builds allow cleartext HTTP so a phone on the same LAN can
-        # reach the self-hosted XAMPP backend at this address. Release builds
-        # require an HTTPS KLASIFY_API_URL instead.
-        run: flutter build apk --profile --target-platform android-arm64 --dart-define="KLASIFY_API_URL=http://192.168.1.67/klasify-api"
+      - name: Restore release signing key
+        shell: pwsh
+        run: |
+          # CI runners have no local key.properties or keystore. Decode the
+          # dedicated CI key from secrets so the release build is installable.
+          $bytes = [Convert]::FromBase64String('${{ secrets.ANDROID_KEYSTORE_BASE64 }}')
+          [IO.File]::WriteAllBytes('android/ci-release.jks', $bytes)
+          @(
+            'storeFile=ci-release.jks'
+            'storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}'
+            'keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}'
+            'keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}'
+          ) | Set-Content android/key.properties
 
-      - name: Upload APK
+      - name: Build APKs
+        # The API URL is a repository variable so a new tunnel URL can be
+        # baked without a code change. Release builds require an https:// URL.
+        run: |
+          flutter build apk --release --target-platform android-arm64 --dart-define="KLASIFY_API_URL=${{ vars.KLASIFY_API_URL }}"
+          flutter build apk --debug --target-platform android-arm64 --dart-define="KLASIFY_API_URL=${{ vars.KLASIFY_API_URL }}"
+
+      - name: Upload APKs
         uses: actions/upload-artifact@v7
         with:
-          name: app-profile-apk
-          path: build/app/outputs/flutter-apk/app-profile.apk
+          name: app-apks
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -99,7 +116,9 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: "Build ${{ github.run_number }}"
-          files: build/app/outputs/flutter-apk/app-profile.apk
+          files: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/app-debug.apk
           draft: false
           prerelease: true
         env:
