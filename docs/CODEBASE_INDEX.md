@@ -73,7 +73,7 @@ Source: `php-backend/index.php`. Method + regex + handler, verbatim.
 | `lib/features/auth/application/sign_in.dart` | A local scope switch failed after the server accepted the credentials. |
 | `lib/features/auth/application/update_profile.dart` | PATCH /auth/me followed by a local user refresh. |
 | `lib/features/auth/data/admin_api.dart` | Admin endpoints: users, roles, departments, and office availability. |
-| `lib/features/auth/data/auth_api.dart` | class _RetryAfterRefresh |
+| `lib/features/auth/data/auth_api.dart` | HTTP client for the auth endpoints: register, login, Google, refresh, profile, password reset/change and account deletion. |
 | `lib/features/auth/data/local_account_scope.dart` | Adapts the app-wide scope service to the auth port. |
 | `lib/features/auth/data/session_store.dart` | Owns the persisted session: secure-storage keys, the in-memory user map, and the JWT expiry. |
 | `lib/features/auth/domain/entities/auth_policy.dart` | Whether a stored session should be refreshed before its next use. |
@@ -81,40 +81,40 @@ Source: `php-backend/index.php`. Method + regex + handler, verbatim.
 | `lib/features/auth/domain/repositories/auth_ports.dart` | Auth endpoints the sign-in and session use cases need. |
 | `lib/features/schedule_import/import_route_cache.dart` | Keeps an in-progress import route mounted while the user visits Today. |
 | `lib/features/schedule_import/import_schedule_screen.dart` | The reason the import review raised its warnings. |
-| `lib/features/schedule_import/models/import_draft.dart` | class ImportDraft |
+| `lib/features/schedule_import/models/import_draft.dart` | One parsed class row awaiting review before it is saved. |
 | `lib/features/schedule_import/models/import_mode.dart` | How a reviewed import applies to the saved schedule. |
 | `lib/features/schedule_import/services/import_save_service.dart` | What happened after the reviewed rows were committed. |
-| `lib/features/schedule_import/services/ocr_image_preprocessor.dart` | class _OcrPixelTransformRequest |
+| `lib/features/schedule_import/services/ocr_image_preprocessor.dart` | Prepares a captured image for OCR: thresholding, deskew and raster sizing on an isolate. |
 | `lib/features/schedule_import/services/schedule_ocr_service.dart` | Coordinates on-device OCR passes for image, PDF, and weekly-grid imports. |
-| `lib/features/schedule_import/services/timetable_grid_scanner.dart` | class _GridPixelAnalysisRequest |
+| `lib/features/schedule_import/services/timetable_grid_scanner.dart` | Reads a weekly-grid timetable image: detects rules, cells and clock ticks, then emits rows. |
 | `lib/features/schedule_import/utils/adaptive_grid_rules.dart` | A detected straight rule (table line) in a binarized page. |
-| `lib/features/schedule_import/utils/adaptive_ocr_threshold.dart` | final columns = (width + blockSize - 1) ~/ blockSize; |
+| `lib/features/schedule_import/utils/adaptive_ocr_threshold.dart` | Adaptive binarization that turns a greyscale page into black text on white. |
 | `lib/features/schedule_import/utils/cell_assignment.dart` | A text block with its bounding box, in image pixel coordinates. |
 | `lib/features/schedule_import/utils/cor_schedule_parser.dart` | Reads a Certificate of Registration (COR): one enrolled subject per row, with its printed schedule in a "hh:mm AM - hh:mm PM / Day" cell, followed ... |
 | `lib/features/schedule_import/utils/domain_rescoring.dart` | Domain-aware correction of OCR text using a small, timetable-specific vocabulary: course-code patterns, common room tokens, and confusable characters. |
 | `lib/features/schedule_import/utils/import_reminder_notice.dart` | The reminder follow-up shown after an import save. |
 | `lib/features/schedule_import/utils/import_review_analysis.dart` | Converts one reviewed draft into the row that will be saved. |
-| `lib/features/schedule_import/utils/ocr_image_size.dart` | final scale = math.min(1.0, maxOcrRasterSide / math.max(width, height)); |
+| `lib/features/schedule_import/utils/ocr_image_size.dart` | Caps the OCR raster's longest side so recognition stays fast and memory-bounded. |
 | `lib/features/schedule_import/utils/ocr_resample.dart` | Production pixel resampling and rescue sharpening for the OCR scan cascade, kept free of Flutter imports so the benchmark harness can run the exact... |
 | `lib/features/schedule_import/utils/parse_chain.dart` | Shared parser-chain entry point and quality chooser. |
 | `lib/features/schedule_import/utils/pdf_page_image.dart` | Encodes a rendered PDF page ([pdfrx.PdfImage], BGRA8888 raw pixels) into PNG bytes and disposes the rendered raster. |
-| `lib/features/schedule_import/utils/pdf_timetable_scan_result.dart` | class PdfPageScanResult |
+| `lib/features/schedule_import/utils/pdf_timetable_scan_result.dart` | Per-page result of scanning a PDF timetable: grid rows, fallback text and header detection. |
 | `lib/features/schedule_import/utils/pdf_timetable_text.dart` | One resolved time marker on the margin rail of a PDF timetable page. |
 | `lib/features/schedule_import/utils/schedule_line_preparation.dart` | Line preparation for non-timetable schedule text. |
-| `lib/features/schedule_import/utils/schedule_text_parser.dart` | class ScheduleTextDetails |
+| `lib/features/schedule_import/utils/schedule_text_parser.dart` | Splits free-form schedule text into subject, room and professor fields. |
 | `lib/features/schedule_import/utils/sectioned_schedule_parser.dart` | A parsed schedule row plus the assumptions that produced it. |
 | `lib/features/schedule_import/utils/skew_correction.dart` | A deskew estimate for a scanned timetable page. |
 | `lib/features/schedule_import/utils/skew_profile_estimator.dart` | A fine-angle page tilt estimated from the text-line projection profile. |
-| `lib/features/schedule_import/utils/timetable_clock_ticks.dart` | final match = RegExp( |
+| `lib/features/schedule_import/utils/timetable_clock_ticks.dart` | Parses OCR clock labels such as `8:00`, `8.00` and `1:30 PM` into minutes. |
 | `lib/features/schedule_import/utils/timetable_format.dart` | The layout family a timetable source appears to use. |
-| `lib/features/schedule_import/utils/timetable_grid_geometry.dart` | final sorted = [...positions]..sort(); |
-| `lib/features/schedule_import/utils/timetable_grid_pixels.dart` | class TimetableGridPixelAnalysis |
+| `lib/features/schedule_import/utils/timetable_grid_geometry.dart` | Infers row spacing and cell boundaries from detected grid rules and clock ticks. |
+| `lib/features/schedule_import/utils/timetable_grid_pixels.dart` | Pixel-level description of a detected timetable grid: edges, rules and cell bounds. |
 | `lib/features/schedule_import/utils/timetable_parser.dart` | Conservative OCR parser for line-oriented timetables. |
 | `lib/features/schedule_import/widgets/import_picker_card.dart` | The empty-state card that lets the user choose a timetable file or enter classes manually. |
 | `lib/features/schedule_import/widgets/import_replacement_options.dart` | Lets the user choose how the reviewed import updates the saved schedule. |
-| `lib/features/schedule_import/widgets/import_review_widgets.dart` | enum ImportScanStage |
+| `lib/features/schedule_import/widgets/import_review_widgets.dart` | Shared widgets for the import scan stages, review list and per-row editing. |
 | `lib/features/schedule_import/widgets/import_selected_file_tile.dart` | Shows which image or PDF is currently selected for import. |
-| `lib/features/schedule_import/widgets/import_source_preview_screen.dart` | class ImportSourcePreviewScreen extends StatefulWidget |
+| `lib/features/schedule_import/widgets/import_source_preview_screen.dart` | Full-screen preview of the selected image or PDF page before scanning. |
 | `lib/features/schedule_import/widgets/import_success_card.dart` | Confirms a completed import and offers the two follow-up actions. |
 | `lib/features/sync/application/pull_sync.dart` | Pulls server changes and applies them to the pinned local scope. |
 | `lib/features/sync/application/push_sync.dart` | Pushes local changes, then applies the server's id mappings and cursor. |
@@ -127,23 +127,23 @@ Source: `php-backend/index.php`. Method + regex + handler, verbatim.
 | `lib/features/sync/domain/entities/sync_change.dart` | Push-side sync entities.  These are values, not wire rows: the data layer owns the JSON keys and the `deleted` / timestamp encodings. |
 | `lib/features/sync/domain/entities/sync_record.dart` | Pull-side sync records.  Fields are nullable where the backend row is nullable. Timestamps stay as the server's raw strings so the local repositori... |
 | `lib/features/sync/domain/entities/sync_record_kind.dart` | Which pulled aggregate a conflict came from. |
-| `lib/features/sync/domain/entities/sync_result.dart` | enum SyncOutcome { success, skipped, failed } |
+| `lib/features/sync/domain/entities/sync_result.dart` | Outcome of one sync operation: success with conflict count, skipped, or failed with a message. |
 | `lib/features/sync/domain/repositories/sync_ports.dart` | Local persistence the sync use cases need. |
 | `lib/features/sync/presentation/sync_controller.dart` | Owns the sync cadence and the observable state screens can watch. |
-| `lib/main.dart` | final userId = AuthService.instance.currentUser?['id']; |
+| `lib/main.dart` | Boot sequence: bindings, logging, crash reporting, session restore, scope, reminders, background sync, then `KlasifyApp`. |
 | `lib/models/class_item.dart` | Sentinel professor value stored when the field is left empty. |
 | `lib/models/class_status.dart` | A status the user sets on one class occurrence (or a run of them). |
 | `lib/models/event_item.dart` | Lead-time choices for event reminders. |
 | `lib/models/office_status.dart` | One office's last-known availability, cached locally so the strip on Today still renders offline. |
 | `lib/routes/app_router.dart` | The ONLY file that lists every screen. |
-| `lib/routes/app_routes.dart` | class AppRoutes |
+| `lib/routes/app_routes.dart` | String constants for every named route. |
 | `lib/screens/auth/legal_sheets.dart` | Consent line under the auth forms, restored to the approved mockup wording: "By continuing you agree to the Terms of Service and Privacy Policy." B... |
 | `lib/screens/auth/login_screen.dart` | Login screen. Follows the mockup design: wordmark, title, subtitle, email + password fields, forgot password link, sign-in button, social login but... |
 | `lib/screens/auth/signup_screen.dart` | Signup screen. Mirrors the login screen layout with name + email + password. |
 | `lib/screens/backup_screen.dart` | Offline JSON backup/restore. Restore validates the entire file and replaces the schedule atomically only after the user confirms the destructive ac... |
 | `lib/screens/edit_class_screen.dart` | Screen matching edit-class-v2.html for adding or editing a class. |
-| `lib/screens/home_screen.dart` | class HomeScreen extends StatefulWidget |
-| `lib/screens/main_navigation_screen.dart` | class MainNavigationScreen extends StatefulWidget |
+| `lib/screens/home_screen.dart` | Today tab: next-class hero, today's classes and events, office strip and day status. |
+| `lib/screens/main_navigation_screen.dart` | Bottom-tab shell that hosts Today, Week and Profile; owns the coach tour and swipe-hint triggers. |
 | `lib/screens/onboarding_screen.dart` | The three onboarding pages, straight from the design: 1. |
 | `lib/screens/profile/admin_screen.dart` | Office display name shared by the list rows and the manage toasts: underscores become spaces, first letter capitalized (matches OfficeStatus.displa... |
 | `lib/screens/profile/change_password_screen.dart` | Change password (mockup v9, frame 6): the form sits one level under the security hub. |
@@ -155,7 +155,7 @@ Source: `php-backend/index.php`. Method + regex + handler, verbatim.
 | `lib/screens/profile/reset_password_screens.dart` | Step 1 of the reset flow (mockup v9, frame 10): ask for the email. |
 | `lib/screens/profile/security_hub_screen.dart` | Password & security hub (mockup v9, frame 5): a hub like Meta's "Login and security", honest content only — no fake 2FA or passkeys. |
 | `lib/screens/profile/settings_privacy_screen.dart` | The action row's subtitle. A zero queue is intentionally invisible; a non-zero one tells the user what a tap will send. Settings & privacy (mockup ... |
-| `lib/screens/reminders_screen.dart` | class RemindersScreen extends StatefulWidget |
+| `lib/screens/reminders_screen.dart` | Reminder settings: per-class and per-event lead times plus notification permission state. |
 | `lib/screens/schedule_screen.dart` | Screen coordinating the student's weekly schedule. |
 | `lib/services/app_info.dart` | The app's identity as shown in Settings → About. |
 | `lib/services/app_logger.dart` | Small structured logger for diagnostics that used to be ad-hoc `debugPrint` calls. |
@@ -176,14 +176,14 @@ Source: `php-backend/index.php`. Method + regex + handler, verbatim.
 | `lib/theme/app_theme.dart` | Klasify theme: black and white, with one signal colour for "now". |
 | `lib/theme/compose_colors.dart` | Theme-aware "compose mode" palette: the focused form surfaces used by the class editor, its time-picker sheet, and the import review widgets. |
 | `lib/utils/class_text_input_rules.dart` | Character rules shared by manual class entry and import review. |
-| `lib/utils/next_class.dart` | class NextClass |
+| `lib/utils/next_class.dart` | Finds the current or next class for a day and computes minutes until/remaining. |
 | `lib/utils/schedule_backup_codec.dart` | Result of decoding a Klasify backup file: the classes and (optionally) the events it carried. |
 | `lib/utils/schedule_rules.dart` | Returns the first class that overlaps [startMinutes]..[endMinutes]. |
-| `lib/widgets/app_notification.dart` | enum AppNotificationKind { success, info, warning, error, loading } |
+| `lib/widgets/app_notification.dart` | In-app toast/snackbar with success, info, warning, error and loading kinds. |
 | `lib/widgets/app_state_transition.dart` | A quiet handoff between mutually exclusive screen states such as loading, error, empty, and ready content. |
 | `lib/widgets/bottom_navigation_item.dart` | Bottom tab with the 52 × 28 icon pill and an M3-style label beneath it. |
 | `lib/widgets/campus_break_divider.dart` | Marker for campus study/lunch breaks between the day's segmented stacks (approved mockup C). |
-| `lib/widgets/class_card.dart` | Where a class sits relative to the current time. |
+| `lib/widgets/class_card.dart` | Today's class card, with live/done/upcoming state derived from the current time. |
 | `lib/widgets/class_delete_undo.dart` | Deletes a single class immediately and offers a five-second undo action. |
 | `lib/widgets/class_segment_row.dart` | One class rendered as a segment of the weekly schedule's segmented stacks (approved mockup C): the settings' A₂ language applied to the day list. |
 | `lib/widgets/class_tags.dart` | Small labels shared by the class surfaces (the Today card and the weekly schedule's segmented rows): the live NOW tag, the hero's "Next up" tag, an... |
@@ -191,15 +191,15 @@ Source: `php-backend/index.php`. Method + regex + handler, verbatim.
 | `lib/widgets/coach_tour_overlay.dart` | The one-time coach tour with a refined spotlight and polished tooltip. |
 | `lib/widgets/component_kit.dart` | Central barrel export for reusable component kit widgets and helpers. |
 | `lib/widgets/day_chips.dart` | Single-row weekday selector (Mon … Sun) used by the add/edit form and the onboarding preview. |
-| `lib/widgets/day_status_sheet.dart` | class _SheetChoice |
+| `lib/widgets/day_status_sheet.dart` | Bottom sheet for marking a class or a whole day finished, skipped or cancelled. |
 | `lib/widgets/delete_confirmation_dialog.dart` | Consistent destructive confirmation used before replacing/deleting data. |
-| `lib/widgets/edit_class_time_picker_sheet.dart` | class TimePickerResult |
+| `lib/widgets/edit_class_time_picker_sheet.dart` | Compose-style start/end time picker used by the class editor. |
 | `lib/widgets/empty_state_card.dart` | The one empty-state pattern used across Today, Week and first run. |
-| `lib/widgets/error_view.dart` | class ErrorView extends StatelessWidget |
+| `lib/widgets/error_view.dart` | Centered error message with a retry button. |
 | `lib/widgets/event_date_picker_sheet.dart` | Bottom-sheet date picker for the event sheet: the same compose-mode shell as [showEditClassTimePickerSheet] — grabber, Cancel on the left, the pick... |
-| `lib/widgets/event_sheet.dart` | Deletes one event immediately and offers a five-second undo action, the same arrangement as deleteClassWithUndo. |
+| `lib/widgets/event_sheet.dart` | Add/edit event bottom sheet, plus the five-second undo delete. |
 | `lib/widgets/event_tile.dart` | One event row of the segmented Events list on Today. |
-| `lib/widgets/first_run_options.dart` | class FirstRunOptions extends StatelessWidget |
+| `lib/widgets/first_run_options.dart` | Empty-schedule choices: scan a timetable or add a class manually. |
 | `lib/widgets/klasify_skeleton.dart` | Neutral loading placeholder for lists and dashboard cards. |
 | `lib/widgets/live_pulse.dart` | A small "happening now" indicator: a solid dot with one soft halo that breathes in and out. |
 | `lib/widgets/next_class_card.dart` | The hero block at the top of Today — a segment stack on the tier system. |
