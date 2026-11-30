@@ -94,12 +94,23 @@ jobs:
             'keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}'
           ) | Set-Content android/key.properties
 
-      - name: Build APKs
+      - name: Raise Gradle heap for release
+        shell: pwsh
+        run: |
+          # gradle.properties is capped at 1 GB for low-RAM local machines.
+          # R8 and lintVitalAnalyzeRelease need more on the GitHub runner.
+          (Get-Content android/gradle.properties) `
+            -replace 'org.gradle.jvmargs=.*', 'org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m' `
+            -replace 'kotlin.daemon.jvmargs=.*', 'kotlin.daemon.jvmargs=-Xmx2048m' |
+            Set-Content android/gradle.properties
+
+      - name: Build release APK
         # The API URL is a repository variable so a new tunnel URL can be
         # baked without a code change. Release builds require an https:// URL.
-        run: |
-          flutter build apk --release --target-platform android-arm64 --dart-define="KLASIFY_API_URL=${{ vars.KLASIFY_API_URL }}"
-          flutter build apk --debug --target-platform android-arm64 --dart-define="KLASIFY_API_URL=${{ vars.KLASIFY_API_URL }}"
+        run: flutter build apk --release --target-platform android-arm64 --dart-define="KLASIFY_API_URL=${{ vars.KLASIFY_API_URL }}"
+
+      - name: Build debug APK
+        run: flutter build apk --debug --target-platform android-arm64 --dart-define="KLASIFY_API_URL=${{ vars.KLASIFY_API_URL }}"
 
       - name: Upload APKs
         uses: actions/upload-artifact@v7
