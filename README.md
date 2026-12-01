@@ -18,7 +18,7 @@ An offline-first Flutter app for maintaining a weekly class timetable. **All sch
 - JSON schedule backup and restore with structure validation and confirmation dialogs
 - **Automatic backups**: a fresh backup file is written after every schedule change (no button to press). The copy lives in the app support folder and is included in Android's own device cloud backup (Google Drive) when device backup is on — Klasify itself performs no upload, with or without a backend
 - On-device weekly class reminders with notification permission and battery-saving handling
-- **Optional accounts & sync** (`AuthService` + `SyncService`): sign in with Google or email/password and pick a department at sign-up (IT / AIS / BA / EDUC); classes, class statuses, events, and office availability sync with the self-hosted backend (5-minute background timer with exponential-backoff retry, plus a manual "Sync now" row) while everything keeps working offline from the local cache
+- **Optional accounts & sync** (`AuthService` + `SyncService`): sign in with Google or email/password and pick a department at sign-up (IT / AIS / BA / EDUC); classes, class statuses, events, and office availability sync with the self-hosted backend (30-minute background timer with exponential-backoff retry, plus an immediate manual "Sync now" row; idle cycles skip the push request to fit a free tunnel's monthly request budget) while everything keeps working offline from the local cache
 - **Campus offices on Today**: a guidance / clinic / registrar strip with open / on break / closed states and admin notes ("Back at 2pm"), cached locally so it renders offline; admins edit inline on Today (pencil on each tile) or in Settings → Admin, and students see the change at the next sync
 - **School & department events** on Today with a count chip, Add entry, and per-event reminders (distinct "School event starting soon" notification style); department admins broadcast to their department, super admins to the whole school; students see broadcasts read-only
 - **Admin panel** (only for `admin` / `super_admin` roles): office availability editor plus, for super admins, the user list with role and department management
@@ -28,7 +28,7 @@ An offline-first Flutter app for maintaining a weekly class timetable. **All sch
 - Reusable component kit (`SectionHeader`, `SettingsRow`, `TimeBox`, `PinnedActionBar`, `KlasifySkeleton`)
 - Intelligent room label formatting (`formatRoom`: normalizes `304` to `Room 304` while preserving named locations like `Lab 2` and `MacLab`)
 - Real-time class status engine (`classStatusAt`: calculates `live`, `upcoming`, and `done` states relative to current minutes)
-- 90-file test suite (635 tests): schedule calculations, parsers, database rules, screen widget tests, golden design captures, OCR accuracy benchmarks, and the sync feature's domain/application/data/architecture tests
+- 122-file test suite (755 tests): schedule calculations, parsers, database rules, screen widget tests, golden design captures, OCR accuracy benchmarks, and the sync feature's domain/application/data/architecture tests
 - Database version upgrade using validation triggers without discarding existing rows
 
 ## Weekly schedule enhancements
@@ -129,7 +129,7 @@ The NDK version is controlled by the Flutter SDK's `flutter.ndkVersion` setting 
 ## Accounts & sync (optional, self-hosted)
 The schedule lives in SQLite whether or not a backend exists. Signing in against the bundled PHP backend additionally enables:
 - **Accounts** — email/password with forgot/reset, Google Sign-In, profile editing, password change, and account deletion. Sign-up captures name and department.
-- **Sync** — classes, class statuses, events, and campus office availability move between the device and MySQL through `SyncService` (pull + push with per-table cursors; 5-minute background timer while signed in with exponential-backoff retry after failures).
+- **Sync** — classes, class statuses, events, and campus office availability move between the device and MySQL through `SyncService` (pull + push with per-table cursors; 30-minute background timer while signed in with exponential-backoff retry after failures, and an empty push is skipped so idle cycles cost one request).
 - **Roles** — `user` / `admin` / `super_admin` plus `users.department`. The first admin is seeded via SQL; promotion and department assignment happen in-app. See [`docs/ADMIN.md`](docs/ADMIN.md) for the full rule set.
 - **Deployment** — PHP 8 + MySQL on XAMPP (no Docker, no Node). Schema, health check, firewall, and the HTTPS reverse-proxy recipe live in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md); the wire contract is [`docs/sync_api_contract.md`](docs/sync_api_contract.md).
 
@@ -139,7 +139,14 @@ flutter run \
   --dart-define=KLASIFY_API_URL=https://api.example.com/v1 \
   --dart-define=GOOGLE_WEB_CLIENT_ID=xxx.apps.googleusercontent.com
 ```
-The compiled defaults (a LAN dev box, `http://192.168.1.67/klasify-api`) sit at the top of `lib/services/auth_service.dart`. Release builds should always set `KLASIFY_API_URL` to an HTTPS endpoint — release manifests are HTTPS-only by design, and debug/profile builds permit cleartext for local development.
+`KLASIFY_API_URL` is only the compiled default (a LAN dev box,
+`http://192.168.1.67/klasify-api`). The address can be changed on the device
+without a rebuild: **Settings & privacy → CONNECTION → Sync server**, or the
+"Server:" link on the sign-in screen. It is stored per install, normalized on
+save, and release builds refuse plain HTTP. Auth, health checks, and sync
+resolve the host over DNS-over-HTTPS when the local DNS drops it, so a tunnel
+domain works on carrier networks without changing phone settings.
+Debug/profile builds permit cleartext for LAN development.
 
 ## Crash reporting (optional, off by default)
 With crash reporting off and when signed out, Klasify makes no network requests. Public distribution builds may enable opt-in crash reporting through Sentry so device-specific crashes can be found and fixed:
@@ -353,4 +360,4 @@ The benchmark tests in `bench5/6/7` need the tesseract CLI and self-skip when it
 
 ## Full-app audit (historical)
 
-See [`FULL_APP_AUDIT.md`](FULL_APP_AUDIT.md) for the capstone-era (2026-10-20) component-by-component mapping to `components-import.html`. It predates the swipe-action system, the edit-class screen, and the current test suite (344 tests), so treat it as a historical snapshot rather than a description of the current app.
+See [`FULL_APP_AUDIT.md`](FULL_APP_AUDIT.md) for the capstone-era (2026-10-20) component-by-component mapping to `components-import.html`. It predates the swipe-action system, the edit-class screen, and the current test suite (755 tests), so treat it as a historical snapshot rather than a description of the current app.
