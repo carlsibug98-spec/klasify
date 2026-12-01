@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../services/api_http_client.dart';
 import '../domain/entities/sync_change.dart';
 import '../domain/entities/sync_record.dart';
 import '../domain/repositories/sync_ports.dart';
@@ -76,16 +77,12 @@ class HttpSyncGateway implements SyncRemoteGateway {
     required Map<String, String> headers,
     required String body,
   }) {
-    final httpClient = client;
-    return httpClient != null
-        ? httpClient.post(uri, headers: headers, body: body)
-        : http.post(uri, headers: headers, body: body);
+    final httpClient = client ?? apiHttpClient;
+    return httpClient.post(uri, headers: headers, body: body);
   }
 
   Future<http.Response> _get(Uri uri, {required Map<String, String> headers}) {
-    final httpClient = client;
-    return httpClient != null
-        ? httpClient.get(uri, headers: headers)
-        : http.get(uri, headers: headers);
+    final httpClient = client ?? apiHttpClient;
+    return httpClient.get(uri, headers: headers);
   }
 }

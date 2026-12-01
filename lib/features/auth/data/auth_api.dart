@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../domain/entities/auth_types.dart';
 import '../domain/repositories/auth_ports.dart';
 import '../../../services/api_endpoint_store.dart';
+import '../../../services/api_http_client.dart';
 import 'session_store.dart';
 
 class _RetryAfterRefresh {
@@ -38,11 +39,14 @@ class AuthApi implements AuthGateway {
   static Future<bool> _noRefresh() async => false;
 
   /// Test hook: when set, every HTTP call goes through this client instead of
-  /// a fresh default one. Null in production. (The `@visibleForTesting`
+  /// the shared API client. Null in production. (The `@visibleForTesting`
   /// annotation lives on the public `AuthService.testClient` forwarder.)
   static http.Client? testClient;
 
-  static http.Client _client() => testClient ?? http.Client();
+  /// The shared client resolves the API host over DoH, which is the difference
+  /// between reaching the tunnel and a raw "failed host lookup" on networks
+  /// whose DNS drops tunnel domains.
+  static http.Client _client() => testClient ?? apiHttpClient;
 
   /// Test hook: points requests at a local HTTP server. Null in production.
   /// (The `@visibleForTesting` annotation lives on the public

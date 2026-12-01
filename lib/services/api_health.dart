@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'api_http_client.dart';
+
 /// Outcome of a reachability check against a candidate API address.
 class ApiHealthResult {
   const ApiHealthResult({required this.ok, required this.message});
@@ -32,7 +34,7 @@ Future<ApiHealthResult> checkApiHealth(
   }
 
   final owned = client == null;
-  final http.Client httpClient = client ?? http.Client();
+  final http.Client httpClient = client ?? createApiHttpClient();
   try {
     final res = await httpClient.get(uri).timeout(timeout);
     if (res.statusCode == 404) {

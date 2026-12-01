@@ -67,6 +67,34 @@ copy that tells the user to check the connection or the server address.
 result the sheet can show. 404 gets a path-specific hint because a forgotten
 `/klasify-api` is the most likely mistake.
 
+### DNS resilience
+
+The demo Wi-Fi and DITO mobile data answer NXDOMAIN for `*.ngrok-free.dev`, so
+Dart's system resolver cannot find the tunnel even though Chrome (which runs
+its own secure DNS) reaches it. Every phone must work without a manual Private
+DNS change, so the app does what the browser does.
+
+`lib/services/doh_resolver.dart` resolves the API host over DNS-over-HTTPS:
+
+- Cloudflare (`https://1.1.1.1/dns-query`) and Google
+  (`https://8.8.8.8/resolve`) are queried in parallel over IP-literal URLs, so
+  the lookup itself never needs the blocked DNS. The first usable A record wins.
+- Answers are cached for the record TTL, clamped to 30-300 s; concurrent
+  lookups for one host share a single query.
+- IP literals, `localhost`, and bare hostnames bypass DoH so LAN development
+  keeps working.
+- Any failure returns null and the caller falls back to the platform resolver.
+
+`lib/services/api_http_client.dart` installs a connection factory on the shared
+`HttpClient`. It opens TCP to the resolved address, then starts TLS with
+`SecureSocket.secure(raw, host: uri.host)`, so SNI and certificate validation
+still target the hostname. A stale or poisoned answer therefore fails the
+certificate check instead of reaching the wrong server.
+
+Auth (`AuthApi`), the health probe, and sync (`HttpSyncGateway`) all use this
+shared client. This is what lets the release APK reach the tunnel on a network
+whose DNS drops ngrok, with no per-phone setting.
+
 ### UI
 
 `lib/widgets/sync_server_sheet.dart` — one modal sheet used by both surfaces:
