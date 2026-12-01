@@ -50,6 +50,20 @@ void main() {
     expect(store.lastPush, DateTime.utc(2026, 1, 2));
   });
 
+  test('an idle push sends no request and keeps the cursor', () async {
+    store
+      ..classes = []
+      ..events = []
+      ..statuses = [];
+
+    final result = await push();
+
+    expect(result.isSuccess, isTrue);
+    expect(gateway.pushCalls, 0);
+    expect(store.calls, isEmpty);
+    expect(store.lastPush, DateTime.utc(2026, 1, 1));
+  });
+
   test('push without a token is skipped and sends nothing', () async {
     session.token = null;
 

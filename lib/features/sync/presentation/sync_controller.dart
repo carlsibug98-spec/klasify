@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../application/pull_sync.dart';
 import '../application/push_sync.dart';
+import '../application/sync_cadence.dart';
 import '../application/sync_now.dart';
 import '../domain/entities/sync_result.dart';
 import '../domain/repositories/sync_ports.dart';
@@ -111,7 +112,7 @@ class SyncController extends ChangeNotifier {
 
   void _startBackgroundTimer() {
     _backgroundTimer?.cancel();
-    _backgroundTimer = Timer.periodic(const Duration(minutes: 5), (_) {
+    _backgroundTimer = Timer.periodic(SyncCadence.foreground, (_) {
       if (_session.isLoggedIn && !_syncing) {
         unawaited(_backgroundSync());
       }

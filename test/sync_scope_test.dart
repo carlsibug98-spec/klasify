@@ -142,6 +142,8 @@ void main() {
 
   test('push uses the active scope device id and no cursor', () async {
     await loginAs(7);
+    // An idle push is skipped by design; give it one local change to send.
+    await DatabaseHelper.instance.insert(classOf('Algebra'));
     pushBodies.clear();
 
     expect(await SyncService.instance.push(), isTrue);
@@ -155,6 +157,7 @@ void main() {
 
   test('push records its cursor in the scope file only', () async {
     await loginAs(7);
+    await DatabaseHelper.instance.insert(classOf('Algebra'));
 
     expect(await SyncService.instance.push(), isTrue);
 

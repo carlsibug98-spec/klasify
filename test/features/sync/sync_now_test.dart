@@ -14,7 +14,9 @@ void main() {
   late SyncNow syncNow;
 
   setUp(() {
-    store = FakeLocalStore();
+    // A local edit is needed for the push to send a request; idle pushes are
+    // skipped by design and covered in push_sync_test.dart.
+    store = FakeLocalStore()..classes = [classChange(localId: 1)];
     gateway = FakeRemoteGateway();
     session = FakeSession();
     syncNow = SyncNow(

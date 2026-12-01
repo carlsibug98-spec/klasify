@@ -42,6 +42,12 @@ class PushSync {
       final classes = await store.changedClasses(since);
       final events = await store.changedEvents(since);
       final changedStatuses = await store.changedStatuses(since);
+      if (classes.isEmpty && events.isEmpty && changedStatuses.isEmpty) {
+        // Nothing to acknowledge: there are no mappings to apply and the
+        // cursor cannot move. Skipping the POST halves the cost of every idle
+        // sync cycle, which is what keeps a month on the free tunnel viable.
+        return const SyncResult.success();
+      }
       final classServerIds = await store.classServerIds();
 
       final statuses = changedStatuses

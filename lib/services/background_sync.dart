@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../features/sync/application/sync_cadence.dart';
 import 'auth_service.dart';
 import 'app_logger.dart';
 import 'local_scope_service.dart';
@@ -12,8 +13,9 @@ import 'sync_service.dart';
 /// WorkManager task name for the periodic sync.
 const String backgroundSyncTask = 'klasifyPeriodicSync';
 
-/// Periodic sync that survives Android killing the app. The foreground
-/// 5-minute timer remains for freshness; both paths call the same facade.
+/// Periodic sync that survives Android killing the app. The foreground timer
+/// keeps a running app fresh when Android delays the OS job; both paths call
+/// the same facade and share the 30-minute budget in [SyncCadence].
 class BackgroundSync {
   BackgroundSync._();
 
@@ -33,7 +35,7 @@ class BackgroundSync {
       await Workmanager().registerPeriodicTask(
         backgroundSyncTask,
         backgroundSyncTask,
-        frequency: const Duration(minutes: 15),
+        frequency: SyncCadence.background,
         constraints: Constraints(networkType: NetworkType.connected),
       );
     } catch (error) {
