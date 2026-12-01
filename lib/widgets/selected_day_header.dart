@@ -105,9 +105,13 @@ class SelectedDayHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(SelectedDayHeaderDelegate oldDelegate) =>
-      oldDelegate.dayName != dayName ||
-      oldDelegate.formattedDate != formattedDate ||
-      oldDelegate.classCount != classCount ||
-      oldDelegate.totalHours != totalHours;
+  bool shouldRebuild(SelectedDayHeaderDelegate oldDelegate) {
+    // Rebuild even when the day data is unchanged: the header paints its
+    // surface and ink from the current ColorScheme, so a theme switch (or an
+    // orientation change that rebuilds the parent) must repaint it. Keeping
+    // the old delegate showed the previous scheme's white surface as a strip
+    // on the dark week screen. This delegate is one small row — the rebuild
+    // is cheap and only happens when the parent updates it.
+    return true;
+  }
 }

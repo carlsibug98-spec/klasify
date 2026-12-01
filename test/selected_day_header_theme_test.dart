@@ -51,4 +51,18 @@ void main() {
 
     expect(headerMaterial().color, const Color(0xFFFFFFFF));
   });
+
+  test('pinned header delegate rebuilds when only the theme changes', () {
+    const delegate = SelectedDayHeaderDelegate(
+      dayName: 'Saturday',
+      formattedDate: 'Nov 28',
+      classCount: 0,
+      totalHours: 0,
+    );
+
+    // The data is identical, but a theme switch must still repaint the
+    // header. A stale delegate leaves the old scheme's surface behind as a
+    // white strip on a dark screen.
+    expect(delegate.shouldRebuild(delegate), isTrue);
+  });
 }

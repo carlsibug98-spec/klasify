@@ -35,6 +35,11 @@ surface. The rendered phone screen shows a blank header and empty time tiles.
 4. On the import-success card, stack the two follow-ups full width instead of
    a left-aligned `Wrap`; the screenshot showed most of the card empty on the
    right. Both actions keep their order, labels, and callbacks.
+5. The pinned week header is a `SliverPersistentHeaderDelegate` whose
+   `shouldRebuild` compared only day data. A theme switch therefore left its
+   `Material` painted with the previous scheme's white surface — a white strip
+   across the dark Week screen. Always rebuild this one-row delegate so its
+   surface and ink come from the current `ColorScheme`.
 
 ## Verification
 
