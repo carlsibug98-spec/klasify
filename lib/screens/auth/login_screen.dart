@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'legal_sheets.dart';
 import 'signup_screen.dart';
 
+import '../../services/api_endpoint_store.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/sync_server_sheet.dart';
 
 /// Login screen. Follows the mockup design: wordmark, title, subtitle,
 /// email + password fields, forgot password link, sign-in button,
@@ -82,6 +84,15 @@ class _LoginScreenState extends State<LoginScreen> {
     // Signup signs the user in, so bubble success up to Settings, which
     // triggers the first sync for the new account.
     if (created == true && mounted) Navigator.of(context).pop(true);
+  }
+
+  /// A dead tunnel is the most common login failure. Let the user repoint the
+  /// app here instead of reinstalling; the field is validated by the sheet.
+  Future<void> _changeServer() async {
+    final saved = await showSyncServerSheet(context);
+    if (saved && mounted) {
+      setState(() => _error = null);
+    }
   }
 
   @override
@@ -250,6 +261,41 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 16),
               const Center(child: AuthLegalFooter()),
+              const SizedBox(height: 6),
+              ListenableBuilder(
+                listenable: ApiEndpointStore.instance,
+                builder: (context, _) {
+                  final store = ApiEndpointStore.instance;
+                  return Center(
+                    child: TextButton.icon(
+                      onPressed: _loading ? null : _changeServer,
+                      icon: Icon(
+                        Icons.dns_outlined,
+                        size: 15,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      label: Text(
+                        'Server: ${store.hostLabel}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.onSurfaceVariant,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: 24),
             ],
           ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../domain/entities/auth_types.dart';
 import '../domain/repositories/auth_ports.dart';
+import '../../../services/api_endpoint_store.dart';
 import 'session_store.dart';
 
 class _RetryAfterRefresh {
@@ -42,40 +44,38 @@ class AuthApi implements AuthGateway {
 
   static http.Client _client() => testClient ?? http.Client();
 
-  /// Base URL of the sync API. Override at build time:
-  ///   flutter run --dart-define=KLASIFY_API_URL=https://api.klasify.app/v1
-  ///
-  /// Defaults to the XAMPP deployment documented in php-backend/README.md and
-  /// the PHP/XAMPP migration plan (Apache serves php-backend/ as
-  /// /klasify-api on the dev PC's LAN IP; a phone reaches it over Wi-Fi).
-  /// The old Node default (http://localhost:3000/v1) pointed at the retired
-  /// Docker stack and made every plain `flutter run` fail to connect.
-  static const String _defaultBaseUrl = 'http://192.168.1.67/klasify-api';
-  static const String _configuredBaseUrl = String.fromEnvironment(
-    'KLASIFY_API_URL',
-    defaultValue: _defaultBaseUrl,
-  );
-
   /// Test hook: points requests at a local HTTP server. Null in production.
   /// (The `@visibleForTesting` annotation lives on the public
   /// `AuthService.baseUrlOverride` forwarder.)
   static String? baseUrlOverride;
 
-  /// Release builds must never send credentials or bearer tokens over plain
-  /// HTTP. Debug/profile builds keep the LAN default for the demo workflow.
+  /// Base URL of the sync API.
+  ///
+  /// Resolution order: the test override (non-release only), the address the
+  /// user saved on this device, then the build-time `KLASIFY_API_URL`
+  /// default (see [ApiEndpointStore.buildTimeBaseUrl]).
+  ///
+  /// Reading the store per request is what makes "Settings → Sync server"
+  /// take effect immediately, without a rebuild or a restart.
   static String get baseUrl {
     final override = baseUrlOverride;
     // Release builds ignore the test hook, so the HTTPS policy below can
     // never be bypassed by a field that ships in the binary.
     if (!kReleaseMode && override != null) return override;
-    if (kReleaseMode && !isSecureApiUrl(_configuredBaseUrl)) {
+    final configured = ApiEndpointStore.instance.current;
+    if (kReleaseMode && !isSecureApiUrl(configured)) {
       throw StateError(
-        'Klasify release builds require an HTTPS KLASIFY_API_URL '
-        '(configured: $_configuredBaseUrl).',
+        'Klasify release builds require an HTTPS API address '
+        '(configured: $configured).',
       );
     }
-    return _configuredBaseUrl;
+    return configured;
   }
+
+  /// Ceiling for one API call. A dead tunnel should fail with copy the user
+  /// can act on, not a two-minute TCP hang. Mutable only for tests.
+  @visibleForTesting
+  static Duration requestTimeout = const Duration(seconds: 20);
 
   /// True when [url] is an absolute HTTPS URL with a host. Exposed for tests
   /// so the release policy is pinned without switching build modes. (The
@@ -243,10 +243,12 @@ class AuthApi implements AuthGateway {
   @override
   Future<RefreshResult> refreshToken(String token) async {
     try {
-      final res = await _client().post(
-        Uri.parse('$baseUrl/auth/refresh'),
-        headers: {'Authorization': 'Bearer $token'},
-      );
+      final res = await _client()
+          .post(
+            Uri.parse('$baseUrl/auth/refresh'),
+            headers: {'Authorization': 'Bearer $token'},
+          )
+          .timeout(requestTimeout);
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
         final newToken = data['token'] as String;
@@ -359,17 +361,39 @@ class AuthApi implements AuthGateway {
     final uri = Uri.parse('$baseUrl$path');
     final client = _client();
     final http.Response res;
-    if (method == 'PATCH') {
-      res = await client.patch(uri, headers: headers, body: jsonEncode(body));
-    } else if (method == 'DELETE') {
-      res = await client.delete(uri, headers: headers);
-    } else if (method == 'GET') {
-      res = await client.get(uri, headers: headers);
-    } else {
-      res = await client.post(
-        uri,
-        headers: headers,
-        body: body == null ? null : jsonEncode(body),
+    try {
+      if (method == 'PATCH') {
+        res = await client
+            .patch(uri, headers: headers, body: jsonEncode(body))
+            .timeout(requestTimeout);
+      } else if (method == 'DELETE') {
+        res = await client
+            .delete(uri, headers: headers)
+            .timeout(requestTimeout);
+      } else if (method == 'GET') {
+        res = await client.get(uri, headers: headers).timeout(requestTimeout);
+      } else {
+        res = await client
+            .post(
+              uri,
+              headers: headers,
+              body: body == null ? null : jsonEncode(body),
+            )
+            .timeout(requestTimeout);
+      }
+    } on TimeoutException {
+      throw const AuthApiException(
+        'The sync server took too long to answer. Check your connection or '
+        'update the server address.',
+        code: 'NETWORK_TIMEOUT',
+      );
+    } catch (_) {
+      // ClientException, SocketException, DNS failures: all mean "the server
+      // could not be reached", which is actionable for the user.
+      throw const AuthApiException(
+        "Can't reach the sync server. Check your connection or update the "
+        'server address.',
+        code: 'NETWORK_ERROR',
       );
     }
 

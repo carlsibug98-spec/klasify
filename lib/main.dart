@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'services/api_endpoint_store.dart';
 import 'routes/app_router.dart';
 import 'routes/app_routes.dart';
 import 'services/auth_service.dart';
@@ -19,6 +20,9 @@ import 'theme/app_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initCrashReporting(() async {
+    // Load the device's saved API address before anything can call the
+    // network (session restore refreshes immediately when a token exists).
+    await ApiEndpointStore.instance.load();
     // A saved session should survive a cold start so sync keeps working
     // without another sign-in. A keystore failure must never block launch.
     try {

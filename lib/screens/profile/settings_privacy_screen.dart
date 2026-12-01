@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../routes/app_routes.dart';
+import '../../services/api_endpoint_store.dart';
 import '../../services/auth_service.dart';
 import '../../services/reminder_service.dart';
 import '../../services/sync_service.dart';
 import '../../services/theme_mode_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_notification.dart';
+import '../../widgets/sync_server_sheet.dart';
 import 'profile_shared.dart';
 import 'profile_sheets.dart';
 
@@ -101,6 +103,15 @@ class _SettingsPrivacyScreenState extends State<SettingsPrivacyScreen> {
       _classEnabled = classEnabled;
       _eventsEnabled = eventsEnabled;
     });
+  }
+
+  /// Opens the server sheet and confirms a save. The sheet validates and
+  /// persists; this screen only reports the outcome.
+  Future<void> _editServer() async {
+    final saved = await showSyncServerSheet(context);
+    if (saved && mounted) {
+      showAppNotification(context, 'Sync server updated.');
+    }
   }
 
   @override
@@ -249,6 +260,26 @@ class _SettingsPrivacyScreenState extends State<SettingsPrivacyScreen> {
                     ),
                     const SizedBox(height: AppTheme.sectionGap),
                   ],
+                  ProfileGroup(
+                    label: 'CONNECTION',
+                    description:
+                        'Where this phone sends sign-in and sync requests.',
+                    rows: [
+                      ListenableBuilder(
+                        listenable: ApiEndpointStore.instance,
+                        builder: (context, _) {
+                          final store = ApiEndpointStore.instance;
+                          return ProfileRow(
+                            icon: Icons.dns_outlined,
+                            title: 'Sync server',
+                            subtitle: store.hostLabel,
+                            onTap: () => unawaited(_editServer()),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppTheme.sectionGap),
                   ProfileGroup(
                     label: 'PREFERENCES',
                     description: 'Reminders and appearance.',

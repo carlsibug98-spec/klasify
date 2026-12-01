@@ -54,8 +54,8 @@ class AuthService extends ChangeNotifier {
   static http.Client? get testClient => AuthApi.testClient;
   static set testClient(http.Client? client) => AuthApi.testClient = client;
 
-  /// Base URL of the sync API. Override at build time:
-  ///   flutter run --dart-define=KLASIFY_API_URL=https://api.klasify.app/v1
+  /// Base URL of the sync API: the device's saved address, else the
+  /// build-time default. Editable at runtime from Settings → Sync server.
   static String get baseUrl => AuthApi.baseUrl;
 
   /// Test hook: routes requests to a local HTTP server. Null in production.

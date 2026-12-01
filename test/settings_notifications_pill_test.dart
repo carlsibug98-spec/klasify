@@ -69,6 +69,9 @@ void main() {
 
     await pumpSettings(tester);
 
+    // The connection group sits above PREFERENCES, so the legal and help
+    // groups now start below the test viewport.
+    await tester.scrollUntilVisible(find.text('Help centre'), 300);
     expect(find.text('Contact support'), findsNothing);
     expect(find.text('Help centre'), findsOneWidget);
   });
