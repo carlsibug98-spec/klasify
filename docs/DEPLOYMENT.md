@@ -114,6 +114,27 @@ builds keep the LAN HTTP default for the demo. Put production behind a TLS
 reverse proxy (or an HTTPS virtual host) -- do not ship a release APK with an
 `http://` URL.
 
+### Google sign-in on release builds
+
+`google_sign_in` authorizes the caller by package name **and** signing
+certificate. The original `Klasify Android` OAuth client only had the debug
+keystore fingerprint (`93:7D:C6:06:A7:36:2A:67:FB:95:68:2C:D0:46:9C:C0:B1:B4:BE:46`),
+so CI-signed releases failed with
+`PlatformException(sign_in_failed, o1: 10, null, null)` before any request
+reached the backend. A second Android OAuth client is registered for the
+release certificate:
+
+| Field | Value |
+| --- | --- |
+| Name | `Klasify Android Release` |
+| Package | `io.github.carlsibug98_spec.klasify` |
+| SHA-1 | `D5:33:3D:42:C0:2F:2B:52:BD:F6:29:91:01:26:CB:5E:95:29:A1:59` |
+| Client ID | `359657054360-4u3rui85mi06t3tji9ooaidk4kbkbevr.apps.googleusercontent.com` |
+
+Keep both clients: local debug builds use the debug keystore, CI releases use
+the TitanGear key. If the CI signing key is ever replaced, add its SHA-1 to a
+new Android client here. No app rebuild is needed for console changes.
+
 ## MySQL exposure
 
 XAMPP's MySQL uses `root` with an empty password, so it must never listen on
