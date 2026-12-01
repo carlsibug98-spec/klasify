@@ -75,6 +75,15 @@ android {
             if (releaseKeyFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            // Release builds are minified by R8. The OCR stack (ONNX Runtime,
+            // OpenCV, PaddleOCR) is reached from native code by class name, so
+            // proguard-rules.pro must keep it or the first scan aborts with
+            // "JNI DETECTED ERROR ... java_class == null".
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
