@@ -105,6 +105,14 @@ void main() {
     expect(find.text('Import complete'), findsOneWidget);
     expect(find.text('Imported 2 classes successfully.'), findsOneWidget);
 
+    // The two follow-ups use the whole card width, not a left-aligned pair.
+    final cardWidth = tester.getSize(find.byType(Card)).width;
+    final viewWidth = tester.getSize(find.byType(FilledButton)).width;
+    final anotherWidth = tester.getSize(find.byType(OutlinedButton)).width;
+    expect(viewWidth, greaterThan(cardWidth * 0.8));
+    expect(anotherWidth, greaterThan(cardWidth * 0.8));
+    expect(viewWidth, closeTo(anotherWidth, 1));
+
     await tester.tap(find.text('View schedule'));
     await tester.tap(find.text('Import another'));
 

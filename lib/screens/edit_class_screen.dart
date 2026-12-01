@@ -138,10 +138,13 @@ class _EditClassScreenState extends State<EditClassScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: ComposeColors.of(context).surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
+        title: Text(
           'Discard changes?',
-          key: Key('discard_dialog_title'),
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          key: const Key('discard_dialog_title'),
+          style: TextStyle(
+            color: ComposeColors.of(context).onSurface,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: Text(
           'You have unsaved changes. Are you sure you want to discard them?',
@@ -151,9 +154,9 @@ class _EditClassScreenState extends State<EditClassScreen> {
           TextButton(
             key: const Key('discard_dialog_cancel_button'),
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(
+            child: Text(
               'Keep editing',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: ComposeColors.of(context).onSurface),
             ),
           ),
           TextButton(
@@ -517,14 +520,14 @@ class _EditClassScreenState extends State<EditClassScreen> {
                           key: const Key('edit_class_back_button'),
                           borderRadius: BorderRadius.circular(24),
                           onTap: _handleBack,
-                          child: const SizedBox(
+                          child: SizedBox(
                             width: 48,
                             height: 48,
                             child: Center(
                               child: Icon(
                                 Icons.arrow_back,
                                 size: 24,
-                                color: Colors.white,
+                                color: ComposeColors.of(context).onSurface,
                               ),
                             ),
                           ),
@@ -533,10 +536,10 @@ class _EditClassScreenState extends State<EditClassScreen> {
                       const SizedBox(width: 8),
                       Text(
                         _isEditing ? 'Edit class' : 'Add class',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                          color: ComposeColors.of(context).onSurface,
                         ),
                       ),
                     ],
@@ -620,7 +623,10 @@ class _EditClassScreenState extends State<EditClassScreen> {
               controller: _subjectController,
               focusNode: _subjectFocusNode,
               textInputAction: TextInputAction.next,
-              style: const TextStyle(fontSize: 16, color: Colors.white),
+              style: TextStyle(
+                fontSize: 16,
+                color: ComposeColors.of(context).onSurface,
+              ),
               decoration: _inputDecoration(
                 isFocused: _subjectFocusNode.hasFocus,
                 hasError: _subjectError != null,
@@ -661,9 +667,9 @@ class _EditClassScreenState extends State<EditClassScreen> {
                         controller: _roomController,
                         focusNode: _roomFocusNode,
                         textInputAction: TextInputAction.next,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
-                          color: Colors.white,
+                          color: ComposeColors.of(context).onSurface,
                         ),
                         decoration: _inputDecoration(
                           isFocused: _roomFocusNode.hasFocus,
@@ -707,9 +713,9 @@ class _EditClassScreenState extends State<EditClassScreen> {
                         controller: _professorController,
                         focusNode: _professorFocusNode,
                         textInputAction: TextInputAction.done,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
-                          color: Colors.white,
+                          color: ComposeColors.of(context).onSurface,
                         ),
                         decoration: _inputDecoration(
                           isFocused: _professorFocusNode.hasFocus,
@@ -797,7 +803,7 @@ class _EditClassScreenState extends State<EditClassScreen> {
                         height: 48,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? Colors.white
+                              ? ComposeColors.of(context).onSurface
                               : ComposeColors.of(context).field,
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -914,11 +920,11 @@ class _EditClassScreenState extends State<EditClassScreen> {
               const SizedBox(height: 6),
               Text(
                 timeStr,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  color: ComposeColors.of(context).onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],

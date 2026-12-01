@@ -21,6 +21,7 @@ class ComposePalette {
   const ComposePalette({
     required this.background,
     required this.surface,
+    required this.onSurface,
     required this.bannerSurface,
     required this.field,
     required this.fieldFocused,
@@ -37,6 +38,9 @@ class ComposePalette {
 
   final Color background;
   final Color surface;
+
+  /// Foreground for text and icons drawn on [surface] or [field].
+  final Color onSurface;
   final Color bannerSurface;
   final Color field;
   final Color fieldFocused;
@@ -54,6 +58,7 @@ class ComposePalette {
   static const ComposePalette dark = ComposePalette(
     background: Color(0xFF000000),
     surface: Color(0xFF141414),
+    onSurface: Color(0xFFFFFFFF),
     bannerSurface: Color(0xFF1A1A1A),
     field: Color(0xFF1F1F1F),
     fieldFocused: Color(0xFF2C2C2C),
@@ -72,6 +77,7 @@ class ComposePalette {
   static const ComposePalette light = ComposePalette(
     background: Color(0xFFFFFFFF),
     surface: Color(0xFFF4F4F4),
+    onSurface: Color(0xFF1A1A1A),
     bannerSurface: Color(0xFFFFFFFF),
     field: Color(0xFFF4F4F4),
     fieldFocused: Color(0xFFFFFFFF),

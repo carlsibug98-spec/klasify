@@ -62,15 +62,17 @@ class ImportSuccessCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            Wrap(
-              spacing: AppTheme.itemGap,
-              runSpacing: AppTheme.itemGap,
+            // Both follow-ups span the card: a narrow left-aligned pair left
+            // most of the success card empty on wide phones.
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FilledButton.icon(
                   onPressed: onViewSchedule,
                   icon: const Icon(Icons.calendar_month_rounded),
                   label: const Text('View schedule'),
                 ),
+                const SizedBox(height: AppTheme.itemGap),
                 OutlinedButton.icon(
                   onPressed: onImportAnother,
                   icon: const Icon(Icons.add_rounded),

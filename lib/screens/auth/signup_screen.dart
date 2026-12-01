@@ -110,16 +110,25 @@ class _SignupScreenState extends State<SignupScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 8),
-              Text(
-                'Klasify',
-                style: textTheme.titleMedium?.copyWith(
-                  fontFamily: 'Fraunces',
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                ),
+              Row(
+                children: [
+                  IconButton(
+                    key: const Key('signup_back_button'),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    tooltip: 'Go back',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Text(
+                    'Klasify',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontFamily: 'Fraunces',
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 48),
+              const SizedBox(height: 32),
               Text(
                 'Create account',
                 style: textTheme.headlineMedium?.copyWith(
